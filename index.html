@@ -89,6 +89,28 @@
         .erro { background-color: #ff6b6b !important; }
 
         #tela-final { display: none; }
+
+        /* Animação de piscar verde ao ganhar */
+        @keyframes piscarVerde {
+            0%, 100% { background-color: #ffffff; transform: scale(1); }
+            50% { background-color: #69f0ae; transform: scale(1.04); box-shadow: 0 0 25px #00e676; }
+        }
+        .animacao-vitoria {
+            animation: piscarVerde 0.6s ease-in-out 4;
+            border: 4px solid #00c853;
+        }
+
+        /* Animação de piscar vermelho ao perder */
+        @keyframes piscarVermelho {
+            0%, 100% { background-color: #ffffff; transform: translateX(0); }
+            25% { background-color: #ff8a80; transform: translateX(-6px); }
+            75% { background-color: #ff5252; transform: translateX(6px); }
+        }
+        .animacao-derrota {
+            animation: piscarVermelho 0.5s ease-in-out 4;
+            border: 4px solid #d50000;
+        }
+
         .btn-acao {
             margin-top: 10px;
             width: 100%;
@@ -178,7 +200,7 @@
             const ganho = audioCtx.createGain();
             osc.type = tipo;
             osc.frequency.setValueAtTime(frequencia, audioCtx.currentTime + atraso);
-            ganho.gain.setValueAtTime(0.2, audioCtx.currentTime + atraso);
+            ganho.gain.setValueAtTime(0.22, audioCtx.currentTime + atraso);
             ganho.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + atraso + duracao);
             osc.connect(ganho);
             ganho.connect(audioCtx.destination);
@@ -195,14 +217,19 @@
                 tocarNota(220, "sawtooth", 0.18, 0);
                 tocarNota(165, "sawtooth", 0.25, 0.15);
             } else if (evento === "vitoria") {
-                tocarNota(523.25, "triangle", 0.15, 0);
-                tocarNota(659.25, "triangle", 0.15, 0.12);
-                tocarNota(783.99, "triangle", 0.15, 0.24);
-                tocarNota(1046.50, "triangle", 0.40, 0.36);
+                // Fanfarra alegre subindo
+                tocarNota(523.25, "triangle", 0.14, 0);
+                tocarNota(659.25, "triangle", 0.14, 0.12);
+                tocarNota(783.99, "triangle", 0.14, 0.24);
+                tocarNota(1046.50, "triangle", 0.22, 0.36);
+                tocarNota(783.99, "triangle", 0.14, 0.56);
+                tocarNota(1046.50, "triangle", 0.45, 0.70);
             } else if (evento === "derrota") {
-                tocarNota(330, "sine", 0.20, 0);
-                tocarNota(293, "sine", 0.20, 0.18);
-                tocarNota(261, "sine", 0.35, 0.36);
+                // Som clássico de derrota descendo (wah-wah-wah-waaaah)
+                tocarNota(311.13, "sawtooth", 0.25, 0);
+                tocarNota(293.66, "sawtooth", 0.25, 0.24);
+                tocarNota(277.18, "sawtooth", 0.25, 0.48);
+                tocarNota(261.63, "sawtooth", 0.65, 0.72);
             }
         }
 
@@ -222,6 +249,7 @@
         function voltarMenu() {
             clearInterval(intervalo);
             telaFinalEl.style.display = "none";
+            telaFinalEl.className = "caixa";
             gradeEl.style.display = "none";
             placarEl.style.display = "none";
             menuEl.style.display = "block";
@@ -233,6 +261,7 @@
             acertosEl.textContent = "0";
             menuEl.style.display = "none";
             telaFinalEl.style.display = "none";
+            telaFinalEl.className = "caixa";
             gradeEl.style.display = "grid";
             placarEl.style.display = "block";
             proximaJogada();
@@ -305,17 +334,22 @@
             gradeEl.style.display = "none";
             placarEl.style.display = "none";
             telaFinalEl.style.display = "block";
+            telaFinalEl.className = "caixa";
 
             const titulo = document.getElementById("titulo-final");
             const mensagem = document.getElementById("mensagem-final");
 
             if (acertos >= 4) {
                 tocarSom("vitoria");
+                telaFinalEl.classList.add("animacao-vitoria");
+                titulo.style.color = "#00c853";
                 titulo.textContent = "🏆 Você Ganhou!";
                 mensagem.textContent = `Parabéns! Você acertou ${acertos} de ${TOTAL_JOGADAS} jogadas!`;
             } else {
                 tocarSom("derrota");
-                titulo.textContent = "🙈 Quase lá!";
+                telaFinalEl.classList.add("animacao-derrota");
+                titulo.style.color = "#d50000";
+                titulo.textContent = "😢 Você Perdeu!";
                 mensagem.textContent = `Você acertou ${acertos} de ${TOTAL_JOGADAS}. Tente de novo para vencer!`;
             }
         }
