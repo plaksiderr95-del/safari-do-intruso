@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Safari do Intruso - Níveis</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', Arial, sans-serif;
+            background: linear-gradient(180deg, #87CEEB 0%, #98FB98 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            text-align: center;
+        }
+        .topo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        h1 { color: #ff5722; text-shadow: 2px 2px 0px #fff; margin: 0; }
+        #btn-som {
+            font-size: 22px;
+            background: #fff;
+            border: none;
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            cursor: pointer;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.15);
+        }
+        .caixa {
+            background: #fff;
+            padding: 24px 30px;
+            border-radius: 25px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+            max-width: 340px;
+            width: 90%;
+        }
+        .btn-nivel {
+            display: block;
+            width: 100%;
+            margin: 12px 0;
+            padding: 14px;
+            font-size: 20px;
+            font-family: inherit;
+            color: #fff;
+            border: none;
+            border-radius: 18px;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .btn-nivel:active { transform: scale(0.96); }
+        .facil { background: #4caf50; box-shadow: 0 4px 0 #388e3c; }
+        .medio { background: #ff9800; box-shadow: 0 4px 0 #f57c00; }
+        .dificil { background: #f44336; box-shadow: 0 4px 0 #d32f2f; }
+
+        .placar {
+            display: none;
+            font-size: 17px;
+            background: #fff;
+            padding: 10px 20px;
+            border-radius: 25px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            margin-bottom: 18px;
+        }
+        #grade {
+            display: none;
+            gap: 10px;
+            background: #ffb703;
+            padding: 14px;
+            border-radius: 24px;
+            box-shadow: 0 6px 0 #fb8500;
+        }
+        .botao-jogo {
+            border: none;
+            border-radius: 16px;
+            background-color: #ffffff;
+            box-shadow: 0 4px 0 #e0e0e0;
+            cursor: pointer;
+            transition: transform 0.15s, background-color 0.15s;
+        }
+        .botao-jogo:active { transform: scale(0.9); }
+        .acerto { background-color: #7ae582 !important; transform: scale(1.12) !important; }
+        .erro { background-color: #ff6b6b !important; }
+
+        #tela-final { display: none; }
+        .btn-acao {
+            margin-top: 10px;
+            width: 100%;
+            font-size: 18px;
+            font-family: inherit;
+            background: #ff5722;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 18px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #d84315;
+        }
+        .btn-secundario {
+            background: #2196f3;
+            box-shadow: 0 4px 0 #1976d2;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="topo">
+        <h1>🦁 Safari do Intruso!</h1>
+        <button id="btn-som" onclick="alternarSom()" title="Ligar/Desligar Som">🔊</button>
+    </div>
+
+    <!-- Menu Inicial de Níveis -->
+    <div class="caixa" id="menu-niveis">
+        <h2>Escolha o Nível:</h2>
+        <button class="btn-nivel facil" onclick="escolherNivel('facil')">🐣 Fácil (2x2)</button>
+        <button class="btn-nivel medio" onclick="escolherNivel('medio')">🐵 Médio (3x3)</button>
+        <button class="btn-nivel dificil" onclick="escolherNivel('dificil')">🦖 Difícil (4x4)</button>
+    </div>
+    
+    <!-- Placar durante o jogo -->
+    <div class="placar" id="placar">
+        Jogada: <strong id="jogada">1</strong>/6 | 
+        Acertos: <strong id="acertos">0</strong> ⭐ | 
+        Tempo: <strong id="tempo">5</strong>s
+    </div>
+
+    <!-- Grade dos animais -->
+    <div id="grade"></div>
+
+    <!-- Tela Final -->
+    <div class="caixa" id="tela-final">
+        <h2 id="titulo-final"></h2>
+        <p id="mensagem-final"></p>
+        <button class="btn-acao" onclick="iniciarJogo()">🔄 Jogar Novamente</button>
+        <button class="btn-acao btn-secundario" onclick="voltarMenu()">🎚️ Mudar Nível</button>
+    </div>
+
+    <script>
+        const pares = [
+            ["🦖", "🦕"], ["🦁", "🐯"], ["🦈", "🐬"],
+            ["🐵", "🦍"], ["🦄", "🐴"], ["🐊", "🐢"],
+            ["🐧", "🦉"], ["🐘", "🦛"], ["🐙", "🦀"],
+            ["🐝", "🦋"]
+        ];
+
+        const configNiveis = {
+            facil:   { grade: 2, tempo: 7, tamanhoBotao: "85px", fonte: "48px" },
+            medio:   { grade: 3, tempo: 5, tamanhoBotao: "72px", fonte: "40px" },
+            dificil: { grade: 4, tempo: 4, tamanhoBotao: "58px", fonte: "32px" }
+        };
+
+        const TOTAL_JOGADAS = 6;
+        let nivelAtual = "facil";
+        let jogadaAtual = 0;
+        let acertos = 0;
+        let tempoRestante = 5;
+        let intervalo = null;
+        let bloqueado = false;
+        let somAtivo = true;
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function alternarSom() {
+            somAtivo = !somAtivo;
+            document.getElementById("btn-som").textContent = somAtivo ? "🔊" : "🔇";
+        }
+
+        function tocarNota(frequencia, tipo, duracao, atraso = 0) {
+            if (!somAtivo) return;
+            if (audioCtx.state === "suspended") audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const ganho = audioCtx.createGain();
+            osc.type = tipo;
+            osc.frequency.setValueAtTime(frequencia, audioCtx.currentTime + atraso);
+            ganho.gain.setValueAtTime(0.2, audioCtx.currentTime + atraso);
+            ganho.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + atraso + duracao);
+            osc.connect(ganho);
+            ganho.connect(audioCtx.destination);
+            osc.start(audioCtx.currentTime + atraso);
+            osc.stop(audioCtx.currentTime + atraso + duracao);
+        }
+
+        function tocarSom(evento) {
+            if (evento === "acerto") {
+                tocarNota(523.25, "sine", 0.12, 0);
+                tocarNota(659.25, "sine", 0.12, 0.08);
+                tocarNota(783.99, "sine", 0.20, 0.16);
+            } else if (evento === "erro") {
+                tocarNota(220, "sawtooth", 0.18, 0);
+                tocarNota(165, "sawtooth", 0.25, 0.15);
+            } else if (evento === "vitoria") {
+                tocarNota(523.25, "triangle", 0.15, 0);
+                tocarNota(659.25, "triangle", 0.15, 0.12);
+                tocarNota(783.99, "triangle", 0.15, 0.24);
+                tocarNota(1046.50, "triangle", 0.40, 0.36);
+            } else if (evento === "derrota") {
+                tocarNota(330, "sine", 0.20, 0);
+                tocarNota(293, "sine", 0.20, 0.18);
+                tocarNota(261, "sine", 0.35, 0.36);
+            }
+        }
+
+        const menuEl = document.getElementById("menu-niveis");
+        const gradeEl = document.getElementById("grade");
+        const placarEl = document.getElementById("placar");
+        const jogadaEl = document.getElementById("jogada");
+        const acertosEl = document.getElementById("acertos");
+        const tempoEl = document.getElementById("tempo");
+        const telaFinalEl = document.getElementById("tela-final");
+
+        function escolherNivel(nivel) {
+            nivelAtual = nivel;
+            iniciarJogo();
+        }
+
+        function voltarMenu() {
+            clearInterval(intervalo);
+            telaFinalEl.style.display = "none";
+            gradeEl.style.display = "none";
+            placarEl.style.display = "none";
+            menuEl.style.display = "block";
+        }
+
+        function iniciarJogo() {
+            jogadaAtual = 0;
+            acertos = 0;
+            acertosEl.textContent = "0";
+            menuEl.style.display = "none";
+            telaFinalEl.style.display = "none";
+            gradeEl.style.display = "grid";
+            placarEl.style.display = "block";
+            proximaJogada();
+        }
+
+        function proximaJogada() {
+            clearInterval(intervalo);
+
+            if (jogadaAtual >= TOTAL_JOGADAS) {
+                finalizarJogo();
+                return;
+            }
+
+            const cfg = configNiveis[nivelAtual];
+            jogadaAtual++;
+            bloqueado = false;
+            tempoRestante = cfg.tempo;
+            jogadaEl.textContent = jogadaAtual;
+            tempoEl.textContent = tempoRestante;
+
+            gradeEl.innerHTML = "";
+            gradeEl.style.gridTemplateColumns = `repeat(${cfg.grade}, 1fr)`;
+
+            const par = pares[Math.floor(Math.random() * pares.length)];
+            const totalBotoes = cfg.grade * cfg.grade;
+            const posicaoIntruso = Math.floor(Math.random() * totalBotoes);
+
+            for (let i = 0; i < totalBotoes; i++) {
+                const btn = document.createElement("button");
+                btn.className = "botao-jogo";
+                btn.style.width = cfg.tamanhoBotao;
+                btn.style.height = cfg.tamanhoBotao;
+                btn.style.fontSize = cfg.fonte;
+                btn.textContent = (i === posicaoIntruso) ? par[1] : par[0];
+
+                btn.onclick = () => {
+                    if (bloqueado) return;
+                    bloqueado = true;
+                    clearInterval(intervalo);
+
+                    if (i === posicaoIntruso) {
+                        btn.classList.add("acerto");
+                        tocarSom("acerto");
+                        acertos++;
+                        acertosEl.textContent = acertos;
+                    } else {
+                        btn.classList.add("erro");
+                        tocarSom("erro");
+                    }
+
+                    setTimeout(proximaJogada, 450);
+                };
+
+                gradeEl.appendChild(btn);
+            }
+
+            intervalo = setInterval(() => {
+                tempoRestante--;
+                tempoEl.textContent = tempoRestante;
+                if (tempoRestante <= 0) {
+                    bloqueado = true;
+                    clearInterval(intervalo);
+                    tocarSom("erro");
+                    setTimeout(proximaJogada, 350);
+                }
+            }, 1000);
+        }
+
+        function finalizarJogo() {
+            gradeEl.style.display = "none";
+            placarEl.style.display = "none";
+            telaFinalEl.style.display = "block";
+
+            const titulo = document.getElementById("titulo-final");
+            const mensagem = document.getElementById("mensagem-final");
+
+            if (acertos >= 4) {
+                tocarSom("vitoria");
+                titulo.textContent = "🏆 Você Ganhou!";
+                mensagem.textContent = `Parabéns! Você acertou ${acertos} de ${TOTAL_JOGADAS} jogadas!`;
+            } else {
+                tocarSom("derrota");
+                titulo.textContent = "🙈 Quase lá!";
+                mensagem.textContent = `Você acertou ${acertos} de ${TOTAL_JOGADAS}. Tente de novo para vencer!`;
+            }
+        }
+    </script>
+</body>
+</html>
